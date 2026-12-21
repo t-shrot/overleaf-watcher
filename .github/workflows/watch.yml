@@ -1,0 +1,62 @@
+name: Overleaf watcher
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours
+  workflow_dispatch:          # "Run workflow" button for a manual check
+  push:
+    paths:
+      - "data/**"             # run right after you save in the window
+
+permissions:
+  contents: write   # to save what was seen (state/)
+  issues: write     # to open alert and reminder issues
+
+concurrency:
+  group: overleaf-watcher
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Make sure the labels exist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create overleaf-change --color 1f883d --force || true
+          gh label create reminder --color d29922 --force || true
+          gh label create setup --color 0969da --force || true
+          gh label create problem --color cf222e --force || true
+
+      - name: Check Overleaf projects for changes
+        env:
+          OVERLEAF_TOKEN: ${{ secrets.OVERLEAF_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/check_changes.py
+
+      - name: Check reminders
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/check_reminders.py
+
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "overleaf-watcher"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Update watcher state [skip ci]"
+            git pull --rebase --quiet
+            git push
+          fi
