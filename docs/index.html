@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overleaf Watcher</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1f5f4a">
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d2521; --muted:#66706b; --line:#e3e1da;
+  --accent:#1f5f4a; --accent-soft:#e4efe9; --warn:#9a5b00; --warn-soft:#fbf0dc;
+  --danger:#b3261e; --danger-soft:#fbe6e4; --radius:10px;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 var(--font);color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
+button:hover{border-color:#c9c6bc}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:disabled{opacity:.45;cursor:default}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:4px 8px}
+button.ghost:hover{color:var(--ink);background:#efede7}
+button.danger{color:var(--danger)}
+button.small{padding:3px 9px;font-size:12.5px}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+textarea{resize:vertical;min-height:70px}
+label.field{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+label.field>span{font-weight:600}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13.5px}
+.check input{width:auto}
+a{color:var(--accent)}
+.hidden{display:none !important}
+
+/* layout */
+#app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px}
+header .brand img{width:24px;height:24px}
+header .spacer{flex:1}
+#saveState{font-size:12.5px;color:var(--muted)}
+#saveState.dirty{color:var(--warn)}
+main{display:grid;grid-template-columns:290px 1fr;min-height:0}
+aside{border-right:1px solid var(--line);background:#fbfaf7;display:flex;flex-direction:column;min-height:0}
+aside .tools{padding:12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px}
+.tabs button{flex:1;padding:4px 6px;font-size:12.5px;background:transparent}
+.tabs button.on{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--accent);font-weight:600}
+#projectList{overflow:auto;padding:6px;flex:1}
+.pitem{padding:9px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent;margin-bottom:2px}
+.pitem:hover{background:#f0eee8}
+.pitem.on{background:var(--panel);border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.pitem .n{font-weight:600;display:flex;gap:6px;align-items:center}
+.pitem .n .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.pitem .m{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:11.5px;font-weight:700;text-align:center}
+.chip{display:inline-block;padding:1px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:600}
+.chip.grey{background:#eceae4;color:var(--muted)}
+aside .foot{padding:10px 12px;border-top:1px solid var(--line)}
+aside .foot button{width:100%}
+#content{overflow:auto;padding:22px 28px 60px}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.grid .wide{grid-column:1/-1}
+.titleInput{font-size:20px;font-weight:700;border-color:transparent;padding:6px 8px;margin:-6px -8px 6px;background:transparent}
+.titleInput:hover{border-color:var(--line)}
+.rowlist{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .date{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px;white-space:nowrap;min-width:84px}
+.row .sub{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);font-size:13px;padding:4px 0}
+.addbar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.addbar .f{flex:1;min-width:180px}
+.quick{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.quick button{padding:2px 8px;font-size:12px}
+.status{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.status.up{background:var(--accent-soft);color:var(--accent)}
+.status.sent{background:var(--warn-soft);color:var(--warn)}
+.status.done{background:#eceae4;color:var(--muted)}
+.notif{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.notif:first-child{border-top:0}
+.notif .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:13px;flex:none}
+.ico.change{background:#e3f0ff;color:#1b5fb4}.ico.reminder{background:var(--warn-soft);color:var(--warn)}.ico.problem{background:var(--danger-soft);color:var(--danger)}.ico.setup{background:var(--accent-soft);color:var(--accent)}
+.toolbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:10px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#24302b;color:#fff;padding:9px 16px;border-radius:9px;font-size:13.5px;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:50;max-width:90vw}
+#toast.err{background:var(--danger)}
+.overlay{position:fixed;inset:0;background:rgba(20,25,22,.35);display:grid;place-items:center;z-index:40;padding:20px}
+.modal{background:var(--panel);border-radius:14px;padding:22px 24px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal h1{margin-bottom:12px}
+.steps{padding-left:20px;margin:8px 0 16px;color:var(--ink)}
+.steps li{margin-bottom:6px}
+.note{font-size:12.5px;color:var(--muted)}
+.err-text{color:var(--danger);font-size:13px;min-height:18px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.modal.wide{width:min(860px,100%)}
+.sect{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.sect h3{margin:0 0 8px;font-size:14px}
+.typeed{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px}
+.typeed>div{min-width:0}
+.typelist{display:flex;flex-direction:column;gap:3px}
+.typelist .ti{padding:7px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent;display:flex;justify-content:space-between;gap:6px}
+.typelist .ti:hover{background:#f0eee8}
+.typelist .ti.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.typelist .ti .c{color:var(--muted);font-weight:400;font-size:12px}
+.optlist{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.opt{display:flex;gap:6px;align-items:center}
+.opt input{padding:5px 9px}
+.opt .ghost{padding:3px 7px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chipx{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:14px;background:#eceae4;font-size:13px}
+.chipx button{border:0;background:transparent;padding:0 6px;color:var(--muted)}
+.inline-add{display:flex;gap:6px;align-items:center;margin-top:6px}
+.inline-add input{width:auto;flex:1;min-width:0}
+.addstage{font-size:12px;margin-top:4px}
+@media (max-width:760px){.typeed{grid-template-columns:1fr}}
+@media (max-width:760px){main{grid-template-columns:1fr}aside{max-height:40vh}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><img src="icon.svg" alt="">Overleaf Watcher</div>
+    <span class="spacer"></span>
+    <span id="saveState"></span>
+    <button id="btnCheck" class="ghost" title="Ask GitHub to check projects and reminders now">Check now</button>
+    <button id="btnSettings" class="ghost" title="Settings">Settings</button>
+    <button id="btnSave" class="primary" disabled>Save</button>
+  </header>
+  <main>
+    <aside>
+      <div class="tools">
+        <input id="search" placeholder="Search projects" dir="auto">
+        <div class="tabs" id="tabs">
+          <button data-f="active" class="on">Active</button>
+          <button data-f="archived">Archived</button>
+          <button data-f="all">All</button>
+        </div>
+      </div>
+      <div id="projectList"></div>
+      <div class="foot"><button id="btnNew">+ New project</button></div>
+    </aside>
+    <section id="content"><div class="wrap" id="view"></div></section>
+  </main>
+</div>
+
+<div id="setup" class="overlay hidden">
+  <div class="modal">
+    <h1>Connect to your GitHub repository</h1>
+    <p class="note" style="margin-top:0">Your projects are saved in your own private GitHub repository, which also sends the email alerts. This window needs a key (token) that can read and edit that one repository.</p>
+    <ol class="steps">
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → New fine-grained token</a>.</li>
+      <li>Name it e.g. <em>Overleaf Watcher window</em>. Under <b>Repository access</b> choose <b>Only select repositories</b> and pick your watcher repository.</li>
+      <li>Under <b>Permissions → Repository permissions</b> set <b>Contents</b>, <b>Issues</b> and <b>Actions</b> to <b>Read and write</b>.</li>
+      <li>Click <b>Generate token</b>, copy it, and paste it below.</li>
+    </ol>
+    <div class="stack">
+      <label class="field"><span>Repository</span><input id="setRepo" placeholder="your-github-name/overleaf-watcher"></label>
+      <label class="field"><span>Token</span><input id="setToken" type="password" placeholder="github_pat_..." autocomplete="off"></label>
+      <div class="err-text" id="setupErr"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button id="setupCancel" class="hidden">Cancel</button>
+        <button id="setupGo" class="primary">Connect</button>
+      </div>
+      <p class="note">The token is kept only in this browser on this computer. Anyone who can use your computer account could read it, so give it access to this one repository only.</p>
+    </div>
+  </div>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <div class="modal wide">
+    <h1>Settings</h1>
+    <div class="stack">
+      <div id="typesSect" class="sect" style="border-top:0;padding-top:0"></div>
+      <div id="repeatSect" class="sect"></div>
+      <div class="sect"><label class="field"><span>Ignore my own Overleaf changes</span>
+        <input id="setIgnore" placeholder="your name or email as Overleaf shows it, comma-separated" dir="auto">
+        <span class="hint">Changes made only by these people won't trigger alerts.</span>
+      </label></div>
+      <div class="note sect">Connected to <b id="setRepoShow"></b>. <a id="repoLink" target="_blank" rel="noopener">Open on GitHub</a></div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+        <button id="btnReconnect" class="danger">Change repository or token</button>
+        <button id="settingsDone" class="primary">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+"use strict";
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = p => p + Math.random().toString(36).slice(2, 9);
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => iso(new Date());
+const parse = s => { const [y, m, d] = String(s).slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d); };
+function addMonths(s, n) {
+  const d = parse(s), day = d.getDate();
+  const t = new Date(d.getFullYear(), d.getMonth() + Number(n), 1);
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  t.setDate(Math.min(day, last)); return iso(t);
+}
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const fmt = s => s ? parse(s).toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"}) : "";
+function rel(s) {
+  const days = Math.round((parse(s) - parse(today())) / 864e5);
+  if (days === 0) return "today"; if (days === 1) return "tomorrow"; if (days === -1) return "yesterday";
+  if (days > 0) return days < 45 ? `in ${days} days` : `in ${Math.round(days / 30)} months`;
+  return -days < 45 ? `${-days} days ago` : `${Math.round(-days / 30)} months ago`;
+}
+function toast(msg, err) {
+  const t = $("#toast"); t.textContent = msg; t.className = err ? "err" : ""; clearTimeout(toast.h);
+  toast.h = setTimeout(() => t.className = "hidden", err ? 6000 : 2600);
+}
+const b64enc = s => { const b = new TextEncoder().encode(s); let x = ""; b.forEach(c => x += String.fromCharCode(c)); return btoa(x); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
+
+const DEFAULT_TYPES = [
+  {id: "paper", name: "Paper", venueLabel: "Journal / venue", peopleLabel: "Co-authors",
+   stages: ["Idea", "Drafting", "Internal review", "Submitted", "Under review", "Revision", "Resubmitted", "Accepted", "Published", "Rejected"]},
+  {id: "student", name: "Student project", venueLabel: "Degree / program", peopleLabel: "Student(s) and co-advisors",
+   stages: ["Proposal", "Literature review", "Methods", "Data collection", "Analysis", "Writing", "Submitted", "Defense", "Done"]},
+  {id: "lecture", name: "Lecture materials", venueLabel: "Course", peopleLabel: "Teaching staff",
+   stages: ["Planning", "Preparing slides", "Writing exercises", "Ready", "Being taught", "Updating for next time"]},
+  {id: "grant", name: "Grant", venueLabel: "Funding agency", peopleLabel: "People",
+   stages: ["Planning", "Writing", "Submitted", "Under review", "Funded", "Not funded", "Reporting"]},
+  {id: "other", name: "Other", venueLabel: "Where / for whom", peopleLabel: "People",
+   stages: ["Planned", "In progress", "Waiting", "Done"]}
+];
+const DEFAULT_REPEATS = [1, 2, 3, 6, 12];
+const clone = o => JSON.parse(JSON.stringify(o));
+function ensureSettings() {
+  const st = data.settings ||= {};
+  st.ignore_authors ||= [];
+  if (!Array.isArray(st.types) || !st.types.length) st.types = clone(DEFAULT_TYPES);
+  st.types.forEach(t => { t.id ||= uid("t"); t.name ||= "Untitled type"; t.stages ||= []; });
+  if (!Array.isArray(st.repeat_months)) st.repeat_months = [...DEFAULT_REPEATS];
+}
+const types = () => data.settings.types;
+const typeOf = p => types().find(t => t.id === p.type) || types()[0];
+const monthsLabel = m => m === 12 ? "every year" : m % 12 === 0 ? `every ${m / 12} years` : m === 1 ? "every month" : `every ${m} months`;
+
+/* ---------- GitHub ---------- */
+const DATA_PATH = "data/projects.json";
+let cfg = null;
+try { cfg = JSON.parse(localStorage.getItem("olw.config") || "null"); } catch (e) { cfg = null; }
+function saveCfg() { try { localStorage.setItem("olw.config", JSON.stringify(cfg)); } catch (e) {} }
+
+async function gh(path, opts = {}, c = cfg) {
+  const r = await fetch("https://api.github.com" + path, {
+    ...opts,
+    headers: {"Authorization": "Bearer " + c.token, "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? {"Content-Type": "application/json"} : {})}
+  });
+  if (!r.ok) { const e = new Error(`GitHub ${r.status}`); e.status = r.status; try { e.detail = (await r.json()).message; } catch (_) {} throw e; }
+  return r.status === 204 ? null : r.json();
+}
+function explain(e) {
+  if (e.status === 401) return "GitHub didn't accept the token. It may have expired: create a new one in Settings → Change repository or token.";
+  if (e.status === 403) return "The token isn't allowed to do this. Check its permissions (Contents, Issues and Actions: Read and write).";
+  if (e.status === 404) return "Repository not found, or the token has no access to it.";
+  if (e.status === 409 || e.status === 422) return "The data changed elsewhere since you opened it. Reload the window and make your change again.";
+  return (e.detail || e.message || "Something went wrong") + (e.status ? "" : " (are you online?)");
+}
+
+/* ---------- state ---------- */
+let data = {settings: {}, projects: []};
+let sha = null, savedJSON = "", savedStages = {};
+let issues = [];
+let selected = null;           // project id, or null for overview
+let filter = "active";
+
+const dirty = () => JSON.stringify(data) !== savedJSON;
+function markSaved() {
+  savedJSON = JSON.stringify(data);
+  savedStages = Object.fromEntries(data.projects.map(p => [p.id, p.stage || ""]));
+}
+function updateSaveState() {
+  const d = dirty(), el = $("#saveState");
+  $("#btnSave").disabled = !d;
+  el.textContent = d ? "Unsaved changes" : (sha ? "All changes saved" : "");
+  el.className = d ? "dirty" : "";
+}
+function changed() { updateSaveState(); renderList(); }
+
+async function loadAll() {
+  $("#view").innerHTML = `<p class="empty">Loading…</p>`;
+  try {
+    try {
+      const f = await gh(`/repos/${cfg.repo}/contents/${DATA_PATH}?ref=${encodeURIComponent(cfg.branch)}`);
+      data = JSON.parse(b64dec(f.content)); sha = f.sha;
+    } catch (e) {
+      if (e.status !== 404) throw e;
+      data = {settings: {}, projects: []}; sha = null;
+    }
+    data.settings ||= {}; data.projects ||= []; ensureSettings();
+    data.projects.forEach(p => { p.id ||= uid("p"); if (!types().some(t => t.id === p.type)) p.type = types()[0].id; p.log ||= []; p.reminders ||= []; p.reminders.forEach(r => r.id ||= uid("r")); });
+    markSaved();
+    await loadIssues();
+  } catch (e) { toast(explain(e), true); }
+  updateSaveState(); renderList(); renderView();
+}
+async function loadIssues() {
+  try {
+    const list = await gh(`/repos/${cfg.repo}/issues?state=open&per_page=100`);
+    issues = list.filter(i => !i.pull_request);
+  } catch (e) { issues = []; }
+}
+const issueProject = i => (String(i.body || "").match(/<!-- project:([^ ]+) -->/) || [])[1] || null;
+const issueKind = i => { const l = (i.labels || []).map(x => x.name || x);
+  return l.includes("overleaf-change") ? "change" : l.includes("reminder") ? "reminder" : l.includes("problem") ? "problem" : "setup"; };
+const KIND_ICON = {change: "✎", reminder: "⏰", problem: "!", setup: "✓"};
+
+async function save() {
+  if (!dirty()) return;
+  for (const p of data.projects) {
+    const before = savedStages[p.id];
+    if (before !== undefined && (p.stage || "") !== before && p.stage)
+      p.log.push({date: today(), text: before ? `Stage: ${before} → ${p.stage}` : `Stage: ${p.stage}`});
+  }
+  $("#btnSave").disabled = true; $("#saveState").textContent = "Saving…";
+  try {
+    const body = {message: "Update projects from the window", content: b64enc(JSON.stringify(data, null, 2) + "\n"), branch: cfg.branch};
+    if (sha) body.sha = sha;
+    const r = await gh(`/repos/${cfg.repo}/contents/${DATA_PATH}`, {method: "PUT", body: JSON.stringify(body)});
+    sha = r.content.sha; markSaved(); toast("Saved");
+  } catch (e) { toast(explain(e), true); }
+  updateSaveState(); renderList(); renderView();
+}
+
+/* ---------- reminders logic ---------- */
+function nextOccurrence(r) {   // next date >= today, or null if it has passed (one-off)
+  if (r.done || !r.date) return null;
+  const rep = Number(r.repeat_months || 0), t = today();
+  if (r.date >= t) return r.date;
+  if (!rep) return null;
+  let n = 1, d; do { d = addMonths(r.date, n * rep); n++; } while (d < t && n < 1200);
+  return d;
+}
+function reminderStatus(r) {
+  if (r.done) return {cls: "done", label: "Done"};
+  const nx = nextOccurrence(r);
+  if (nx) return {cls: "up", label: nx === today() ? "Today" : rel(nx), next: nx};
+  return {cls: "sent", label: "Sent"};
+}
+function projectNext(p) {
+  const ds = p.reminders.map(nextOccurrence).filter(Boolean).sort(); return ds[0] || null;
+}
+const projectIssues = p => issues.filter(i => issueProject(i) === p.id);
+
+/* ---------- rendering: list ---------- */
+function renderList() {
+  const q = $("#search").value.trim().toLowerCase();
+  const items = data.projects
+    .filter(p => filter === "all" || (filter === "archived" ? p.active === false : p.active !== false))
+    .filter(p => !q || [p.name, p.stage, p.venue, p.people, p.notes].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  const el = $("#projectList");
+  el.innerHTML = `<div class="pitem ${selected === null ? "on" : ""}" data-id="">
+      <div class="n"><span class="t">Overview</span>${issues.length ? `<span class="badge">${issues.length}</span>` : ""}</div>
+      <div class="m">Upcoming reminders and notifications</div></div>` +
+    (items.length ? items.map(p => {
+      const nx = projectNext(p), n = projectIssues(p).length;
+      return `<div class="pitem ${selected === p.id ? "on" : ""}" data-id="${esc(p.id)}">
+        <div class="n"><span class="t" dir="auto">${esc(p.name || "Untitled project")}</span>${n ? `<span class="badge" title="Open notifications">${n}</span>` : ""}</div>
+        <div class="m">${p.stage ? `<span class="chip ${p.active === false ? "grey" : ""}" dir="auto">${esc(p.stage)}</span>` : `<span dir="auto">${esc(typeOf(p).name)}</span>`}
+        ${nx ? `<span>⏰ ${esc(fmt(nx))}</span>` : ""}</div></div>`;
+    }).join("") : `<p class="empty" style="padding:10px">${data.projects.length ? "No matching projects." : "No projects yet."}</p>`);
+}
+
+/* ---------- rendering: overview ---------- */
+function renderOverview() {
+  const upcoming = [];
+  data.projects.filter(p => p.active !== false).forEach(p => p.reminders.forEach(r => {
+    const nx = nextOccurrence(r); if (nx) upcoming.push({p, r, nx});
+  }));
+  upcoming.sort((a, b) => a.nx.localeCompare(b.nx));
+  const pending = [];
+  data.projects.filter(p => p.active !== false).forEach(p => p.reminders.forEach(r => {
+    if (!r.done && !nextOccurrence(r)) pending.push({p, r});
+  }));
+  $("#view").innerHTML = `
+    <h1>Overview</h1><p class="note" style="margin-top:0">${data.projects.filter(p => p.active !== false).length} active projects</p>
+    <div class="card"><h2>Notifications <span class="badge">${issues.length}</span></h2>${renderIssues(issues, true)}</div>
+    <div class="card"><h2>Coming up</h2>
+      ${upcoming.length ? `<div class="rowlist">${upcoming.slice(0, 25).map(({p, r, nx}) => `
+        <div class="row"><span class="date">${esc(fmt(nx))}</span>
+          <div class="grow"><div dir="auto">${esc(r.text || "Reminder")}</div><div class="sub"><a href="#" data-open="${esc(p.id)}" dir="auto">${esc(p.name || "Untitled project")}</a> · ${esc(rel(nx))}${Number(r.repeat_months) ? ` · repeats ${monthsLabel(Number(r.repeat_months))}` : ""}</div></div></div>`).join("")}</div>`
+        : `<p class="empty">No upcoming reminders. Open a project to set one.</p>`}
+    </div>
+    ${pending.length ? `<div class="card"><h2>Sent, waiting for you</h2><div class="rowlist">${pending.map(({p, r}) => `
+        <div class="row"><span class="date">${esc(fmt(r.date))}</span>
+          <div class="grow"><div dir="auto">${esc(r.text || "Reminder")}</div><div class="sub"><a href="#" data-open="${esc(p.id)}" dir="auto">${esc(p.name || "Untitled project")}</a></div></div>
+          <button class="small" data-done="${esc(p.id)}|${esc(r.id)}">Mark done</button></div>`).join("")}</div></div>` : ""}`;
+}
+function renderIssues(list, showProject) {
+  if (!list.length) return `<p class="empty">Nothing new.</p>`;
+  return list.map(i => {
+    const k = issueKind(i), pid = issueProject(i), p = data.projects.find(x => x.id === pid);
+    return `<div class="notif"><span class="ico ${k}">${KIND_ICON[k]}</span>
+      <div class="grow" style="flex:1;min-width:0"><div dir="auto">${esc(i.title)}</div>
+        <div class="sub note">${esc(fmt(i.created_at.slice(0, 10)))}${showProject && p ? ` · <a href="#" data-open="${esc(p.id)}" dir="auto">${esc(p.name)}</a>` : ""} · <a href="${esc(i.html_url)}" target="_blank" rel="noopener">details</a></div></div>
+      <button class="small" data-dismiss="${i.number}" title="Close this notification">Dismiss</button></div>`;
+  }).join("");
+}
+
+/* ---------- rendering: project ---------- */
+function renderProject(p) {
+  const T = typeOf(p); p.type = T.id;
+  const stageKnown = !p.stage || T.stages.includes(p.stage);
+  const repeats = [...new Set([...data.settings.repeat_months, ...p.reminders.map(r => Number(r.repeat_months) || 0)])].filter(m => m > 0).sort((a, b) => a - b);
+  const rems = [...p.reminders].sort((a, b) => (a.done - b.done) || (nextOccurrence(a) || a.date || "").localeCompare(nextOccurrence(b) || b.date || ""));
+  const log = [...p.log].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const pis = projectIssues(p);
+  $("#view").innerHTML = `
+    <input class="titleInput" id="f_name" value="${esc(p.name)}" placeholder="Project name" dir="auto">
+    <div class="card">
+      <div class="grid">
+        <label class="field"><span>Type</span><select id="f_type">${types().map(t => `<option value="${esc(t.id)}" ${t.id === T.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}
+          <option disabled>──────────</option><option value="__edit">Add or edit types…</option></select></label>
+        <label class="field"><span>Stage / status</span><select id="f_stage">
+          <option value="" ${p.stage ? "" : "selected"}>—</option>
+          ${T.stages.map(s => `<option value="${esc(s)}" ${s === p.stage ? "selected" : ""}>${esc(s)}</option>`).join("")}
+          ${stageKnown ? "" : `<option value="${esc(p.stage)}" selected>${esc(p.stage)} (not in list)</option>`}
+          <option disabled>──────────</option><option value="__add">Add a new stage…</option><option value="__edit">Edit the stage list…</option></select>
+          <span class="inline-add hidden" id="stageAdd"><input id="stageNew" dir="auto" placeholder="New stage name"><button class="small primary" id="stageAddOk">Add</button><button class="small ghost" id="stageAddX">Cancel</button></span></label>
+        <label class="field"><span dir="auto">${esc(T.venueLabel || "Venue")}</span><input id="f_venue" value="${esc(p.venue)}" dir="auto"></label>
+        <label class="field"><span dir="auto">${esc(T.peopleLabel || "People")}</span><input id="f_people" value="${esc(p.people)}" dir="auto"></label>
+        <label class="field wide"><span>Overleaf project link</span><input id="f_overleaf" value="${esc(p.overleaf)}" placeholder="https://www.overleaf.com/project/..."></label>
+        <label class="check wide"><input type="checkbox" id="f_watch" ${p.watch_changes !== false ? "checked" : ""} ${p.overleaf ? "" : "disabled"}> Email me when someone changes this Overleaf project</label>
+        <label class="field wide"><span>Notes</span><textarea id="f_notes" dir="auto" placeholder="Anything worth remembering: manuscript ID, reviewer requests, what was agreed with the student…">${esc(p.notes)}</textarea></label>
+      </div>
+    </div>
+
+    <div class="card"><h2>Notifications ${pis.length ? `<span class="badge">${pis.length}</span>` : ""}</h2>${renderIssues(pis, false)}</div>
+
+    <div class="card"><h2>Reminders</h2>
+      <div class="rowlist">${rems.length ? rems.map(r => { const st = reminderStatus(r); return `
+        <div class="row"><span class="date">${esc(fmt(st.next || r.date))}</span>
+          <div class="grow"><div dir="auto">${esc(r.text || "Reminder")}</div>
+            <div class="sub">${Number(r.repeat_months) ? `Repeats ${monthsLabel(Number(r.repeat_months))}, from ${esc(fmt(r.date))}` : "Once"}</div></div>
+          <span class="status ${st.cls}">${esc(st.label)}</span>
+          ${r.done ? `<button class="small ghost" data-undone="${esc(r.id)}">Undo</button>` : `<button class="small" data-rdone="${esc(r.id)}">Done</button>`}
+          <button class="small ghost danger" data-rdel="${esc(r.id)}" title="Delete reminder">✕</button></div>`; }).join("")
+        : `<p class="empty">No reminders yet.</p>`}</div>
+      <div class="addbar">
+        <label class="field f"><span>Remind me to…</span><input id="r_text" dir="auto" placeholder="e.g. ${T.id === "student" ? "Check in about the next stage" : T.id === "paper" ? "Check for a response from the journal" : "Follow up"}"></label>
+        <label class="field" style="width:150px"><span>On</span><input type="date" id="r_date" value="${esc(addMonths(today(), 1))}"></label>
+        <label class="field" style="width:150px"><span>Repeat</span><select id="r_rep">
+          <option value="0">Don't repeat</option>${repeats.map(m => `<option value="${m}">${monthsLabel(m)[0].toUpperCase() + monthsLabel(m).slice(1)}</option>`).join("")}
+          <option disabled>──────────</option><option value="__edit">Edit repeat options…</option></select></label>
+        <button class="primary" id="r_add">Add</button>
+        <div class="quick" style="flex-basis:100%">In: ${[["1 week", 7], ["2 weeks", 14]].map(([l, d]) => `<button data-qd="${d}">${l}</button>`).join("")}${[["1 month", 1], ["2 months", 2], ["3 months", 3], ["6 months", 6]].map(([l, m]) => `<button data-qm="${m}">${l}</button>`).join("")}</div>
+      </div>
+    </div>
+
+    <div class="card"><h2>History</h2>
+      <div class="rowlist">${log.length ? log.map((e, i) => `
+        <div class="row"><span class="date">${esc(fmt(e.date))}</span><div class="grow" dir="auto">${esc(e.text)}</div>
+          <button class="small ghost danger" data-ldel="${p.log.indexOf(e)}" title="Delete entry">✕</button></div>`).join("")
+        : `<p class="empty">Nothing recorded yet. Stage changes are added here automatically when you save.</p>`}</div>
+      <div class="addbar">
+        <label class="field f"><span>What happened</span><input id="l_text" dir="auto" placeholder="e.g. ${T.id === "student" ? "Finished literature review" : T.id === "paper" ? "Rejected by Journal X: scope" : "Sent draft for comments"}"></label>
+        <label class="field" style="width:150px"><span>Date</span><input type="date" id="l_date" value="${today()}"></label>
+        <button class="primary" id="l_add">Add</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnArchive">${p.active === false ? "Restore from archive" : "Archive project"}</button>
+      <button id="btnDelete" class="danger">Delete project</button>
+    </div>`;
+
+  const bind = (id, key, ev = "input", tr = v => v) => $(id).addEventListener(ev, e => { p[key] = tr(e.target.value); changed(); });
+  bind("#f_name", "name"); bind("#f_venue", "venue"); bind("#f_people", "people"); bind("#f_notes", "notes");
+  $("#f_overleaf").addEventListener("input", e => { p.overleaf = e.target.value.trim(); $("#f_watch").disabled = !p.overleaf; changed(); });
+  $("#f_type").addEventListener("change", e => {
+    if (e.target.value === "__edit") { e.target.value = T.id; return openSettings({type: T.id}); }
+    p.type = e.target.value; changed(); renderProject(p);
+  });
+  $("#f_stage").addEventListener("change", e => {
+    const v = e.target.value;
+    if (v === "__edit") { e.target.value = p.stage || ""; return openSettings({type: T.id}); }
+    if (v === "__add") { e.target.value = p.stage || ""; $("#stageAdd").classList.remove("hidden"); return $("#stageNew").focus(); }
+    p.stage = v; changed();
+  });
+  const addStage = () => {
+    const v = $("#stageNew").value.trim(); if (!v) return;
+    if (!T.stages.includes(v)) T.stages.push(v);
+    p.stage = v; changed(); renderProject(p); toast(`"${v}" added to the stages of ${T.name}`);
+  };
+  $("#stageAddOk").onclick = addStage;
+  $("#stageNew").addEventListener("keydown", e => { if (e.key === "Enter") addStage(); if (e.key === "Escape") $("#stageAdd").classList.add("hidden"); });
+  $("#stageAddX").onclick = () => $("#stageAdd").classList.add("hidden");
+  $("#r_rep").addEventListener("change", e => { if (e.target.value === "__edit") { e.target.value = "0"; openSettings({repeat: true}); } });
+  $("#f_watch").addEventListener("change", e => { p.watch_changes = e.target.checked; changed(); });
+  $("#view").querySelectorAll("[data-qd]").forEach(b => b.onclick = () => $("#r_date").value = addDays(today(), +b.dataset.qd));
+  $("#view").querySelectorAll("[data-qm]").forEach(b => b.onclick = () => $("#r_date").value = addMonths(today(), +b.dataset.qm));
+  $("#r_add").onclick = () => {
+    const text = $("#r_text").value.trim(), date = $("#r_date").value;
+    if (!date) return toast("Pick a date for the reminder", true);
+    p.reminders.push({id: uid("r"), date, text: text || "Reminder", repeat_months: +$("#r_rep").value, done: false});
+    changed(); renderProject(p); toast("Reminder added. Click Save to keep it.");
+  };
+  $("#l_add").onclick = () => {
+    const text = $("#l_text").value.trim(); if (!text) return toast("Write what happened", true);
+    p.log.push({date: $("#l_date").value || today(), text}); changed(); renderProject(p);
+  };
+  $("#view").querySelectorAll("[data-rdone]").forEach(b => b.onclick = () => { p.reminders.find(r => r.id === b.dataset.rdone).done = true; changed(); renderProject(p); });
+  $("#view").querySelectorAll("[data-undone]").forEach(b => b.onclick = () => { p.reminders.find(r => r.id === b.dataset.undone).done = false; changed(); renderProject(p); });
+  $("#view").querySelectorAll("[data-rdel]").forEach(b => b.onclick = () => { p.reminders = p.reminders.filter(r => r.id !== b.dataset.rdel); changed(); renderProject(p); });
+  $("#view").querySelectorAll("[data-ldel]").forEach(b => b.onclick = () => { p.log.splice(+b.dataset.ldel, 1); changed(); renderProject(p); });
+  $("#btnArchive").onclick = () => { p.active = p.active === false; changed(); renderProject(p); toast(p.active === false ? "Archived. Its reminders are paused." : "Restored"); };
+  $("#btnDelete").onclick = e => {
+    if (e.target.dataset.sure) { data.projects = data.projects.filter(x => x !== p); selected = null; changed(); renderView(); toast("Deleted. Click Save to confirm, or close without saving to undo."); }
+    else { e.target.dataset.sure = 1; e.target.textContent = "Click again to delete"; setTimeout(() => { if (e.target.isConnected) { delete e.target.dataset.sure; e.target.textContent = "Delete project"; } }, 4000); }
+  };
+}
+function renderView() {
+  const p = data.projects.find(x => x.id === selected);
+  if (!p) { selected = null; renderOverview(); } else renderProject(p);
+  renderList();
+}
+
+/* ---------- events ---------- */
+$("#projectList").addEventListener("click", e => {
+  const it = e.target.closest(".pitem"); if (!it) return; selected = it.dataset.id || null; renderView(); $("#content").scrollTop = 0;
+});
+$("#view").addEventListener("click", async e => {
+  const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); selected = o.dataset.open; renderView(); $("#content").scrollTop = 0; return; }
+  const dn = e.target.closest("[data-done]");
+  if (dn) { const [pid, rid] = dn.dataset.done.split("|"); const p = data.projects.find(x => x.id === pid); p.reminders.find(r => r.id === rid).done = true; changed(); renderView(); return; }
+  const d = e.target.closest("[data-dismiss]");
+  if (d) {
+    d.disabled = true;
+    try { await gh(`/repos/${cfg.repo}/issues/${d.dataset.dismiss}`, {method: "PATCH", body: JSON.stringify({state: "closed"})});
+      issues = issues.filter(i => String(i.number) !== d.dataset.dismiss); renderView(); }
+    catch (err) { d.disabled = false; toast(explain(err), true); }
+  }
+});
+$("#search").addEventListener("input", renderList);
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  filter = b.dataset.f; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b)); renderList(); });
+$("#btnNew").onclick = () => {
+  const p = {id: uid("p"), name: "", type: types()[0].id, stage: "", venue: "", people: "", overleaf: "", watch_changes: true, active: true, notes: "", log: [], reminders: []};
+  data.projects.push(p); selected = p.id; filter = "active";
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x.dataset.f === "active"));
+  changed(); renderView(); $("#f_name").focus();
+};
+$("#btnSave").onclick = save;
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); } });
+window.addEventListener("beforeunload", e => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
+$("#btnCheck").onclick = async () => {
+  if (dirty()) return toast("Save your changes first", true);
+  try { await gh(`/repos/${cfg.repo}/actions/workflows/watch.yml/dispatches`, {method: "POST", body: JSON.stringify({ref: cfg.branch})});
+    toast("Checking now. New notifications arrive in a minute or two.");
+    setTimeout(async () => { await loadIssues(); renderView(); }, 90000);
+  } catch (e) { toast(explain(e), true); }
+};
+
+/* settings */
+let editType = null;
+function openSettings(opts = {}) {
+  $("#setIgnore").value = (data.settings.ignore_authors || []).join(", ");
+  $("#setRepoShow").textContent = cfg.repo; $("#repoLink").href = `https://github.com/${cfg.repo}`;
+  editType = opts.type || editType || types()[0].id;
+  renderTypesSect(); renderRepeatSect();
+  $("#settings").classList.remove("hidden");
+  if (opts.repeat) $("#repeatSect").scrollIntoView({block: "center"});
+}
+function settingsChanged() { changed(); renderTypesSect(); renderRepeatSect(); }
+function renderTypesSect() {
+  if (!types().some(t => t.id === editType)) editType = types()[0].id;
+  const T = types().find(t => t.id === editType);
+  const count = id => data.projects.filter(p => p.type === id).length;
+  $("#typesSect").innerHTML = `
+    <h3>Project types and their stages</h3>
+    <p class="note" style="margin:0 0 10px">Make these fit your work. Changes apply after you click Save.</p>
+    <div class="typeed">
+      <div>
+        <div class="typelist">${types().map((t, i) => `<div class="ti ${t.id === editType ? "on" : ""}" data-ti="${esc(t.id)}"><span dir="auto">${esc(t.name)}</span><span class="c">${count(t.id) || ""}</span></div>`).join("")}</div>
+        <div class="inline-add"><input id="newType" placeholder="New type" dir="auto"><button class="small" id="newTypeOk">Add</button></div>
+      </div>
+      <div class="stack" style="gap:10px">
+        <div class="grid">
+          <label class="field"><span>Type name</span><input id="tName" value="${esc(T.name)}" dir="auto"></label>
+          <span></span>
+          <label class="field"><span>Name of the "venue" field</span><input id="tVenue" value="${esc(T.venueLabel || "")}" dir="auto" placeholder="e.g. Journal / venue, Course"></label>
+          <label class="field"><span>Name of the "people" field</span><input id="tPeople" value="${esc(T.peopleLabel || "")}" dir="auto" placeholder="e.g. Co-authors, Students"></label>
+        </div>
+        <div><div class="note"><b>Stages</b>, in order</div>
+          <div class="optlist">${T.stages.map((st, i) => `<div class="opt">
+            <input value="${esc(st)}" data-si="${i}" dir="auto">
+            <button class="ghost" data-up="${i}" title="Move up" ${i ? "" : "disabled"}>↑</button>
+            <button class="ghost" data-down="${i}" title="Move down" ${i < T.stages.length - 1 ? "" : "disabled"}>↓</button>
+            <button class="ghost danger" data-srm="${i}" title="Remove">✕</button></div>`).join("") || `<p class="empty">No stages yet.</p>`}</div>
+          <div class="inline-add"><input id="newStage" placeholder="Add a stage" dir="auto"><button class="small" id="newStageOk">Add</button></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <button class="small" id="tReset" title="Bring back the built-in types you deleted">Restore built-in types</button>
+          <button class="small danger" id="tDel" ${types().length < 2 ? "disabled" : ""}>Delete this type</button>
+        </div>
+      </div>
+    </div>`;
+  const box = $("#typesSect");
+  box.querySelectorAll("[data-ti]").forEach(el => el.onclick = () => { editType = el.dataset.ti; renderTypesSect(); });
+  const addType = () => { const v = $("#newType").value.trim(); if (!v) return;
+    const t = {id: uid("t"), name: v, venueLabel: "Venue", peopleLabel: "People", stages: ["Planned", "In progress", "Done"]};
+    types().push(t); editType = t.id; settingsChanged(); };
+  $("#newTypeOk").onclick = addType; $("#newType").onkeydown = e => e.key === "Enter" && addType();
+  $("#tName").oninput = e => { T.name = e.target.value; changed(); box.querySelector(`[data-ti="${CSS.escape(T.id)}"] span`).textContent = T.name; };
+  $("#tVenue").oninput = e => { T.venueLabel = e.target.value; changed(); };
+  $("#tPeople").oninput = e => { T.peopleLabel = e.target.value; changed(); };
+  box.querySelectorAll("[data-si]").forEach(el => el.onchange = e => {
+    const i = +el.dataset.si, old = T.stages[i], v = e.target.value.trim();
+    if (!v) { e.target.value = old; return; }
+    T.stages[i] = v;
+    data.projects.forEach(p => { if (p.type === T.id && p.stage === old) p.stage = v; });   // rename everywhere
+    settingsChanged();
+  });
+  box.querySelectorAll("[data-up]").forEach(el => el.onclick = () => { const i = +el.dataset.up; [T.stages[i - 1], T.stages[i]] = [T.stages[i], T.stages[i - 1]]; settingsChanged(); });
+  box.querySelectorAll("[data-down]").forEach(el => el.onclick = () => { const i = +el.dataset.down; [T.stages[i + 1], T.stages[i]] = [T.stages[i], T.stages[i + 1]]; settingsChanged(); });
+  box.querySelectorAll("[data-srm]").forEach(el => el.onclick = () => { T.stages.splice(+el.dataset.srm, 1); settingsChanged(); });
+  const addSt = () => { const v = $("#newStage").value.trim(); if (!v || T.stages.includes(v)) return; T.stages.push(v); settingsChanged(); $("#newStage").focus(); };
+  $("#newStageOk").onclick = addSt; $("#newStage").onkeydown = e => e.key === "Enter" && addSt();
+  $("#tReset").onclick = () => {
+    const missing = DEFAULT_TYPES.filter(d => !types().some(t => t.id === d.id));
+    if (!missing.length) return toast("All built-in types are already here");
+    types().push(...clone(missing)); settingsChanged(); toast(`Restored: ${missing.map(t => t.name).join(", ")}`);
+  };
+  $("#tDel").onclick = e => {
+    const n = count(T.id), other = types().find(t => t.id !== T.id);
+    if (!e.target.dataset.sure) {
+      e.target.dataset.sure = 1;
+      e.target.textContent = n ? `Click again: ${n} project${n > 1 ? "s" : ""} will become "${other.name}"` : "Click again to delete";
+      return;
+    }
+    data.projects.forEach(p => { if (p.type === T.id) p.type = other.id; });
+    data.settings.types = types().filter(t => t !== T); editType = other.id; settingsChanged();
+  };
+}
+function renderRepeatSect() {
+  const list = data.settings.repeat_months;
+  $("#repeatSect").innerHTML = `<h3>Repeat options for reminders</h3>
+    <div class="chips">${list.slice().sort((a, b) => a - b).map(m => `<span class="chipx">${esc(monthsLabel(m))}<button data-rm="${m}" title="Remove">✕</button></span>`).join("") || `<span class="empty">Only "Don't repeat".</span>`}
+      <span class="inline-add" style="margin:0">every <input id="newRep" type="number" min="1" max="120" style="width:70px"> months <button class="small" id="newRepOk">Add</button></span></div>
+    <p class="hint">Removing an option doesn't change reminders that already use it.</p>`;
+  $("#repeatSect").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { data.settings.repeat_months = list.filter(m => m !== +b.dataset.rm); settingsChanged(); });
+  const add = () => { const v = Math.round(+$("#newRep").value); if (!(v >= 1 && v <= 120) || list.includes(v)) return; list.push(v); settingsChanged(); };
+  $("#newRepOk").onclick = add; $("#newRep").onkeydown = e => e.key === "Enter" && add();
+}
+$("#btnSettings").onclick = () => openSettings();
+$("#settingsDone").onclick = () => {
+  const v = $("#setIgnore").value.split(",").map(s => s.trim()).filter(Boolean);
+  if (JSON.stringify(v) !== JSON.stringify(data.settings.ignore_authors || [])) { data.settings.ignore_authors = v; changed(); }
+  $("#settings").classList.add("hidden");
+  renderView();
+};
+$("#btnReconnect").onclick = () => { $("#settings").classList.add("hidden"); showSetup(true); };
+
+/* setup */
+function showSetup(canCancel) {
+  $("#setRepo").value = cfg?.repo || ""; $("#setToken").value = ""; $("#setupErr").textContent = "";
+  $("#setupCancel").classList.toggle("hidden", !canCancel);
+  $("#setup").classList.remove("hidden");
+}
+$("#setupCancel").onclick = () => $("#setup").classList.add("hidden");
+$("#setupGo").onclick = async () => {
+  let repo = $("#setRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, "");
+  const token = $("#setToken").value.trim() || (cfg && cfg.repo === repo ? cfg.token : "");
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return $("#setupErr").textContent = "Write the repository as name/repository, e.g. dana-cohen/overleaf-watcher";
+  if (!token) return $("#setupErr").textContent = "Paste the token";
+  $("#setupGo").disabled = true; $("#setupErr").textContent = "";
+  try {
+    const info = await gh(`/repos/${repo}`, {}, {token});
+    if (info.permissions && !info.permissions.push) throw Object.assign(new Error(), {status: 403});
+    cfg = {repo: info.full_name, token, branch: info.default_branch || "main"}; saveCfg();
+    $("#setup").classList.add("hidden"); selected = null; await loadAll();
+  } catch (e) { $("#setupErr").textContent = explain(e); }
+  $("#setupGo").disabled = false;
+};
+
+/* start */
+if (cfg && cfg.repo && cfg.token) loadAll(); else { renderList(); $("#view").innerHTML = ""; showSetup(false); }
+</script>
+</body>
+</html>
