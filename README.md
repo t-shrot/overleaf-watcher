@@ -3,6 +3,8 @@
 Keep track of your research projects, papers and students in one window, and get
 emails when something needs you.
 
+**Open the window:** https://t-shrot.github.io/overleaf-watcher/
+
 - **A desktop window** where you pick a project and see or edit everything about it:
   type, stage, journal, people, notes, a history log ("Submitted to X", "Rejected by Y:
   scope"), its reminders and its notifications.
@@ -39,8 +41,7 @@ On your repository's page, click **Watch → All Activity**, and check that emai
 GitHub **Settings → Notifications**.
 
 ### 4. Open the window
-Open the window's address (see **Window address** at the top of the template's page,
-usually `https://<template-owner>.github.io/overleaf-watcher/`).
+Open https://t-shrot.github.io/overleaf-watcher/ .
 It asks for your repository name and a GitHub token for the window, with step-by-step
 instructions on screen. That token is different from the Overleaf one: it lets the window
 read and save your projects.
@@ -86,13 +87,10 @@ Saving also starts a check, so within a few minutes you get a
 - To check more or less often, change the `cron` line in `.github/workflows/watch.yml`
   (`17 */3 * * *` means every 3 hours).
 
-## For the template owner: publishing the window
+## Optional: host the window yourself
 
-The window is the single page in `docs/`. To publish it: in the **public** template
-repository, **Settings → Pages → Deploy from a branch → main → /docs**. Its address
-appears there after a minute. Put that address in the repository's description so
-others can find it. The page contains no data; it only talks to each user's own
-repository with their own token.
-
-You can also open `docs/index.html` directly from your computer; it works the same, but
-can't be installed as an app with an icon.
+The window is a single page (`docs/index.html`) with no data in it. It only talks to
+your own repository, with your own token. If you'd rather not rely on a page hosted on
+someone else's account, publish your own copy: make your own **public** copy of this
+template, then in it go to **Settings → Pages → Deploy from a branch → main → /docs**.
+Its address appears there after a minute; use it instead of the one above.
