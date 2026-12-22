@@ -1,7 +1,6 @@
 # Overleaf Watcher
 
-Keep track of your research projects, papers and students in one window, and get
-emails when something needs you.
+A research project management tool with automated Overleaf change detection, email notifications, recurring reminders, and manuscript tracking, powered by GitHub Actions.
 
 **Open the window:** https://t-shrot.github.io/overleaf-watcher/
 
